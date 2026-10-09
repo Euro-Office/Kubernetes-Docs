@@ -325,25 +325,7 @@ spec:
               secretKeyRef:
                 name: {{ template "ds.rabbitmq.secretName" . }}
                 key: {{ .Values.connections.amqpSecretKeyName }}
-          {{- if .Values.connections.amqpUserExistingSecret }}
-          - name: AMQP_USER
-            valueFrom:
-              secretKeyRef:
-                name: {{ tpl .Values.connections.amqpUserExistingSecret $ }}
-                key: {{ .Values.connections.amqpUserSecretKeyName }}
-          {{- end }}
-          - name: REDIS_SERVER_PWD
-            valueFrom:
-              secretKeyRef:
-                name: {{ template "ds.redis.secretName" . }}
-                key: {{ .Values.connections.redisSecretKeyName }}
-          {{- if eq .Values.connections.redisConnectorName "ioredis" }}
-          - name: REDIS_SENTINEL_PWD
-            valueFrom:
-              secretKeyRef:
-                name: {{ template "ds.redis.sentinel.secretName" . }}
-                key: {{ .Values.connections.redisSentinelSecretKeyName }}
-          {{- end }}
+          {{ include "ds.redis.env" . | nindent 10 }}
           {{- with .Values.docservice.extraEnvVars }}
           {{- toYaml . | nindent 10 }}
           {{- end }}
