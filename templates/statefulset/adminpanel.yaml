@@ -102,6 +102,7 @@ spec:
         - adminpanel
         env:
         {{ include "ds.redis.env" . | nindent 8 }}
+        {{ include "ds.redis.ca.env" (dict "context" . "extraEnvVars" .Values.adminpanel.extraEnvVars) | nindent 8 }}
         {{- with .Values.adminpanel.extraEnvVars }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
@@ -150,6 +151,7 @@ spec:
           {{- with .Values.adminpanel.extraVolumeMounts }}
           {{- toYaml . | nindent 10 }}
           {{- end }}
+          {{ include "ds.redis.ca.mount" . | nindent 10 }}
       volumes:
         {{- if not .Values.persistence.storageS3 }}
         - name: ds-files
@@ -177,4 +179,5 @@ spec:
         {{- with .Values.adminpanel.extraVolumes }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
+        {{ include "ds.redis.ca.volume" . | nindent 8 }}
 {{- end }}
