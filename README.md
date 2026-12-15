@@ -2182,3 +2182,9 @@ python3 -I tests/entrypoint_contract.py --ds-scripts ds/build/scripts
 ```
 
 `--case "<name>"` runs one case. CI checks a pinned DocumentServer commit on pull requests, and the weekly `entrypoint-drift` workflow checks DocumentServer `main`.
+
+## Origin and licence
+
+Kubernetes-Docs is based on the original ONLYOFFICE software developed by Ascensio System SIA ([ONLYOFFICE/Kubernetes-Docs](https://github.com/ONLYOFFICE/Kubernetes-Docs)). Euro-Office is not affiliated with, endorsed by, or sponsored by Ascensio System SIA. ONLYOFFICE is a trademark of Ascensio System SIA.
+
+Kubernetes-Docs is licensed under the Apache License 2.0, see [LICENSE](LICENSE). The changes made by the Euro-Office contributors are tracked in the git history.
