@@ -13,7 +13,7 @@ spec:
           defaultMode: 0755
       containers:
         - name: shutdown-ds
-          image: onlyoffice/docs-utils:9.3.1-1
+          image: ghcr.io/euro-office/cluster-utils:v9.3.8 # keep in sync with images.tag in values.yaml
           command: ["/bin/sh", "-c"]
           args: ["/scripts/stop.sh"]
           volumeMounts:

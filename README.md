@@ -394,7 +394,7 @@ $ helm repo update
 To install Prometheus to your cluster, run the following command:
 
 ```bash
-$ helm install prometheus -f https://raw.githubusercontent.com/Euro-Office/Kubernetes-Docs/master/sources/extraScrapeConfigs.yaml prometheus-community/prometheus \
+$ helm install prometheus -f https://raw.githubusercontent.com/Euro-Office/Kubernetes-Docs/main/sources/extraScrapeConfigs.yaml prometheus-community/prometheus \
   --set server.global.scrape_interval=1m
 ```
 
@@ -1529,7 +1529,7 @@ $ helm install nginx-ingress ingress-nginx/ingress-nginx --set controller.publis
 Note: To install Nginx Ingress with the same parameters and to enable exposing ingress-nginx metrics to be gathered by Prometheus, run the following command:
 
 ```bash
-$ helm install nginx-ingress -f https://raw.githubusercontent.com/Euro-Office/Kubernetes-Docs/master/sources/ingress_values.yaml ingress-nginx/ingress-nginx
+$ helm install nginx-ingress -f https://raw.githubusercontent.com/Euro-Office/Kubernetes-Docs/main/sources/ingress_values.yaml ingress-nginx/ingress-nginx
 ```
 
 See more detail about installing Nginx Ingress via Helm [here](https://github.com/kubernetes/ingress-nginx/tree/master/charts/ingress-nginx).
@@ -1732,7 +1732,7 @@ Note: The `pre-rollback` Job resets the database tables when the version or the 
 To perform the shutdown, run the following command:
 
 ```bash
-$ kubectl apply -f https://raw.githubusercontent.com/Euro-Office/Kubernetes-Docs/master/sources/shutdown-ds.yaml -n <NAMESPACE>
+$ kubectl apply -f https://raw.githubusercontent.com/Euro-Office/Kubernetes-Docs/main/sources/shutdown-ds.yaml -n <NAMESPACE>
 ```
 
 Where:
@@ -1741,7 +1741,7 @@ Where:
 For example:
 
 ```bash
-$ kubectl apply -f https://raw.githubusercontent.com/Euro-Office/Kubernetes-Docs/master/sources/shutdown-ds.yaml -n euro-office
+$ kubectl apply -f https://raw.githubusercontent.com/Euro-Office/Kubernetes-Docs/main/sources/shutdown-ds.yaml -n euro-office
 ```
 
 After successfully executing the Pod `shutdown-ds` that created the Job, delete this Job with the following command:
