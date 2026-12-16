@@ -64,6 +64,7 @@ data:
         exit 1
       fi
       {{- end }}
+      {{- include "ds.unsavedChanges.guard" (dict "ctx" . "value" .Values.upgrade.job.dropUnsavedChanges "name" "upgrade.job.dropUnsavedChanges" "hook" "upgrade") | nindent 6 }}
       REMOVE_SQL={{ include "ds.sql.path" (list . "removetbl" .Values.upgrade.existingConfigmap.tblRemove) }}
       CREATE_SQL={{ include "ds.sql.path" (list . "createdb" .Values.upgrade.existingConfigmap.tblCreate) }}
       {{- include "ds.sql.check" (list "$REMOVE_SQL" "$CREATE_SQL") | nindent 6 }}

@@ -60,6 +60,7 @@ data:
       exit 1
     fi
     {{- end }}
+    {{- include "ds.unsavedChanges.guard" (dict "ctx" . "value" false "name" "upgrade.job.dropUnsavedChanges" "hook" "rollback") | nindent 4 }}
     {{- if not .Values.persistence.storageS3 }}
     FILES_DIR=/var/lib/{{ .Values.product.name }}/documentserver/App_Data/cache/files/
     ls $FILES_DIR > /dev/null

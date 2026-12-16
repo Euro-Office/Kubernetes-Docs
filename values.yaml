@@ -1756,6 +1756,9 @@ upgrade:
     ## upgrade.job.skipWhenUnchanged Limit the stopping of the server and the reset of the database tables to a change of the version or the database
     ## The job pre-upgrade skips them if the image tags and the database connection (type, host, port, name, user) are unchanged and the running server reports the target version. A tag without a numeric version (latest, a digest) disables this check, so the job always runs
     skipWhenUnchanged: true
+    ## upgrade.job.dropUnsavedChanges Drop the tables even if `doc_changes` still holds edits that were never saved
+    ## After the server has saved the open documents, rows left in `doc_changes` are edits of documents whose save failed earlier (for example the last editor closed while the database, Redis or RabbitMQ failed). By default the job then lists them, stops the upgrade without dropping the tables and switches the server back on: open those documents once so that they are saved, and upgrade again. Set to `true` for one upgrade only, to drop these edits on purpose, and set it back to `false` afterwards. Not checked on Dameng. A value that is not a boolean fails the render
+    dropUnsavedChanges: false
 
     ## upgrade.job.annotations Defines annotations that will be additionally added to pre-upgrade Job
     ## If set to, it takes priority over the `commonAnnotations`

@@ -1041,3 +1041,225 @@ if version_unchanged; then
   exit 0
 fi
 {{- end -}}
+
+{{/*
+The script body that switches the document server back on (DELETE /internal/cluster/inactive, verified with GET).
+Used by the resume-server hook (resume.sh) and by the pre-upgrade/pre-rollback jobs when they stop an upgrade on purpose,
+because the post-upgrade/post-rollback hook does not run when a pre-hook fails. No shebang.
+*/}}
+{{- define "ds.resumeServer.script" -}}
+# Switches the document server back on after an upgrade or a rollback.
+# The pre-upgrade/pre-rollback hooks switch it off (PUT /internal/cluster/inactive); the flag is kept
+# in the memory of every docservice process and is cleared only by DELETE or by a restart of the Pod.
+# The server publishes the new state to all docservice Pods first and only then waits (up to ~30 min) for
+# the running saves to finish. Every DELETE starts a new server-side run (it also resets a shared counter),
+# so the request is not repeated blindly: the result is verified with GET and DELETE is sent again
+# only if the flag is still set after a grace period.
+URL="http://{{ include "ds.resources.name" (list . .Values.commonNameSuffix "docservice") }}:8000/internal/cluster/inactive"
+DEADLINE="${DEADLINE_SECONDS:-210}"
+ATTEMPT="${ATTEMPT_TIMEOUT_SECONDS:-10}"
+GRACE="${GRACE_SECONDS:-10}"
+START="${SECONDS}"
+deleted=0
+deleted_at=0
+backoff=2
+PROBE=down
+
+elapsed() { echo $((SECONDS - START)); }
+log() { echo "[$(elapsed)s] $*"; }
+pause() {
+  local remain=$((DEADLINE - $(elapsed)))
+  [ "$1" -gt "$remain" ] && set -- "$remain"
+  [ "$1" -gt 0 ] && sleep "$1"
+}
+
+# Sends DELETE. Returns 0 if the connection to a server was established (the state is published
+# right after the request is accepted, a reply is not needed), 1 if no server could be reached.
+send_delete() {
+  local limit="$1" out http tconn
+  [ "${limit}" -gt "${ATTEMPT}" ] && limit="${ATTEMPT}"
+  [ "${limit}" -lt 1 ] && limit=1
+  out="$(curl -s -o /dev/null --connect-timeout 5 --max-time "${limit}" -w '%{http_code} %{time_connect}' -X DELETE "${URL}")"
+  http="${out% *}"
+  tconn="${out#* }"
+  if [ "${http}" != "000" ] || [[ "${tconn}" =~ [1-9] ]]; then
+    return 0
+  fi
+  return 1
+}
+
+# Reads the state 3 times. PROBE=false: all answers are {"shutdown":false}; true: at least one answer is
+# {"shutdown":true}; partial: some answers are missing; down: no answer at all.
+probe() {
+  local body ok=0 answered=0 flagged=0
+  for _ in 1 2 3; do
+    body="$(curl -sf --connect-timeout 3 --max-time 5 "${URL}")" || continue
+    answered=$((answered + 1))
+    case "${body}" in
+      *'"shutdown":false'*) ok=$((ok + 1)) ;;
+      *'"shutdown":true'*) flagged=1 ;;
+    esac
+  done
+  if [ "${flagged}" -eq 1 ]; then PROBE=true
+  elif [ "${ok}" -eq 3 ]; then PROBE=false
+  elif [ "${answered}" -eq 0 ]; then PROBE=down
+  else PROBE=partial
+  fi
+}
+
+while [ "$(elapsed)" -lt "${DEADLINE}" ]; do
+  if [ "${deleted}" -eq 0 ]; then
+    log "Sending DELETE ${URL}"
+    if send_delete $((DEADLINE - $(elapsed))); then
+      deleted=1
+      deleted_at="$(elapsed)"
+      log "DELETE was accepted by the server"
+    else
+      log "The server is not reachable yet, retry in ${backoff}s"
+      pause "${backoff}"
+      backoff=$((backoff * 2))
+      [ "${backoff}" -gt 15 ] && backoff=15
+      continue
+    fi
+  fi
+  probe
+  if [ "${PROBE}" = "false" ]; then
+    echo -e "\e[0;32m The server is switched on \e[0m"
+    exit 0
+  fi
+  log "The server state is not confirmed yet (${PROBE})"
+  if [ "${PROBE}" = "true" ] && [ $(($(elapsed) - deleted_at)) -ge "${GRACE}" ]; then
+    log "The server is still switched off ${GRACE}s after DELETE, sending it again"
+    if send_delete $((DEADLINE - $(elapsed))); then
+      deleted_at="$(elapsed)"
+    fi
+  fi
+  pause 2
+done
+
+# The final decision uses the LAST probe: fail only if the server answered and is still switched off.
+# No answer or a partial answer usually means that Pods are being replaced (they start switched on).
+if [ "${PROBE}" = "true" ]; then
+  echo -e "\e[0;31m The server is still switched off after ${DEADLINE}s. Switch it on manually: curl -X DELETE ${URL} \e[0m"
+  exit 1
+fi
+echo -e "\e[0;33m WARNING: the server state could not be confirmed within ${DEADLINE}s (${PROBE}). Pods that are being replaced start switched on; if editors are refused later, run: curl -X DELETE ${URL} \e[0m"
+exit 0
+{{- end -}}
+
+{{/*
+Unsaved edits guard of the pre-upgrade and pre-rollback jobs.
+
+After the server was switched off it has saved every open document. Rows that are still in doc_changes belong to
+documents that nobody has open and whose save failed earlier (the last editor closed while the database, Redis or
+RabbitMQ failed). The jobs drop that table, so these edits would be lost for good. The guard stops the job instead.
+
+ds.unsavedChanges.active: "true" unless the drop flag (dict "value" "name") is on. The flag is parsed with ds.bool,
+so the string "false" never switches the guard off by accident, and a wrong value fails the render.
+ds.unsavedChanges.exitCode: the exit code of the "edits found" stop. The Jobs map it to podFailurePolicy FailJob,
+so that backoffLimit does not run the job (and the server shutdown that closes every session) again.
+*/}}
+{{- define "ds.unsavedChanges.active" -}}
+{{- if not (include "ds.bool" .) -}}true{{- end -}}
+{{- end -}}
+
+{{- define "ds.unsavedChanges.exitCode" -}}64{{- end -}}
+
+{{/*
+Arguments (dict): ctx = root context, value = the drop flag (the rollback job has none: helm rollback takes no values), name = its name in values.yaml, hook = "upgrade" or "rollback".
+Renders nothing when the guard is off. Dameng is not checked: only a warning is printed.
+*/}}
+{{- define "ds.unsavedChanges.guard" -}}
+{{- $ctx := .ctx -}}
+{{- $db := $ctx.Values.connections -}}
+{{- if include "ds.unsavedChanges.active" (dict "value" .value "name" .name) -}}
+{{- if eq $db.dbType "dameng" -}}
+echo -e "\e[0;33m WARNING: doc_changes is not checked for unsaved edits on Dameng; edits of documents whose save failed are dropped with the table \e[0m"
+{{- else -}}
+# Edits of documents whose save failed earlier are still in doc_changes after the shutdown. Dropping the table
+# would delete them, so stop here and switch the server back on (the post-{{ .hook }} hook does not run when this job fails).
+resume_server() (
+{{ include "ds.resumeServer.script" $ctx | indent 2 }}
+)
+{{- if eq $db.dbType "postgres" }}
+db_scalar() {
+  PGPASSWORD=$DB_PWD psql --host={{ $db.dbHost }} --port={{ $db.dbPort }} --user={{ $db.dbUser }} --dbname={{ $db.dbName }} \
+    --variable=ON_ERROR_STOP=ON -tA -c "$1"
+}
+db_table() {
+  PGPASSWORD=$DB_PWD psql --host={{ $db.dbHost }} --port={{ $db.dbPort }} --user={{ $db.dbUser }} --dbname={{ $db.dbName }} \
+    --variable=ON_ERROR_STOP=ON -A -F ' | ' -P footer=off -c "$1"
+}
+EXISTS_SQL="SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = 'doc_changes'"
+LIST_SQL="SELECT tenant, id, COUNT(*) AS changes, MAX(change_date) AS last_change FROM doc_changes GROUP BY tenant, id ORDER BY MAX(change_date) LIMIT 50"
+{{- else if or (eq $db.dbType "mysql") (eq $db.dbType "mariadb") }}
+db_scalar() {
+  mysql -h {{ $db.dbHost }} -P {{ $db.dbPort }} -u {{ $db.dbUser }} -p$DB_PWD -N -B -e "$1" {{ $db.dbName }}
+}
+db_table() {
+  mysql -h {{ $db.dbHost }} -P {{ $db.dbPort }} -u {{ $db.dbUser }} -p$DB_PWD -B -e "$1" {{ $db.dbName }}
+}
+EXISTS_SQL="SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'doc_changes'"
+LIST_SQL="SELECT tenant, id, COUNT(*) AS changes, MAX(change_date) AS last_change FROM doc_changes GROUP BY tenant, id ORDER BY MAX(change_date) LIMIT 50"
+{{- else if eq $db.dbType "mssql" }}
+db_scalar() {
+  /opt/mssql-tools18/bin/sqlcmd -S {{ $db.dbHost }},{{ $db.dbPort }} -U {{ $db.dbUser }} -P $DB_PWD -d {{ $db.dbName }} \
+    -C -b -h -1 -W -Q "SET NOCOUNT ON; $1"
+}
+db_table() {
+  /opt/mssql-tools18/bin/sqlcmd -S {{ $db.dbHost }},{{ $db.dbPort }} -U {{ $db.dbUser }} -P $DB_PWD -d {{ $db.dbName }} \
+    -C -b -W -s '|' -Q "SET NOCOUNT ON; $1"
+}
+EXISTS_SQL="SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = SCHEMA_NAME() AND TABLE_NAME = 'doc_changes'"
+LIST_SQL="SELECT TOP 50 tenant, id, COUNT(*) AS changes, MAX(change_date) AS last_change FROM doc_changes GROUP BY tenant, id ORDER BY MAX(change_date)"
+{{- else if eq $db.dbType "oracle" }}
+db_scalar() {
+  printf 'SET HEADING OFF FEEDBACK OFF PAGESIZE 0\n%s;\nEXIT;\n' "$1" | \
+    sqlplus -s -L {{ $db.dbUser }}/$DB_PWD@//{{ $db.dbHost }}:{{ $db.dbPort }}/{{ $db.dbName }}
+}
+db_table() {
+  printf 'SET FEEDBACK OFF PAGESIZE 100 LINESIZE 200\nCOLUMN tenant FORMAT A20\nCOLUMN id FORMAT A60\nCOLUMN changes FORMAT 9999999\nCOLUMN last_change FORMAT A32\n%s;\nEXIT;\n' "$1" | \
+    sqlplus -s -L {{ $db.dbUser }}/$DB_PWD@//{{ $db.dbHost }}:{{ $db.dbPort }}/{{ $db.dbName }}
+}
+EXISTS_SQL="SELECT COUNT(*) FROM user_tables WHERE table_name = 'DOC_CHANGES'"
+LIST_SQL="SELECT * FROM (SELECT tenant, id, COUNT(*) AS changes, MAX(change_date) AS last_change FROM doc_changes GROUP BY tenant, id ORDER BY MAX(change_date)) WHERE ROWNUM <= 50"
+{{- end }}
+# A missing table holds no edits (for example a new, empty database). A few tries: a save that the shutdown saw
+# finish can still be deleting its rows.
+UNSAVED=""
+for _ in 1 2 3 4 5 6; do
+  EXISTS="$(db_scalar "${EXISTS_SQL}" | tr -d '[:space:]')"
+  if [ "${EXISTS}" = "0" ]; then
+    UNSAVED=0
+    break
+  fi
+  if [ "${EXISTS}" = "1" ]; then
+    UNSAVED="$(db_scalar "SELECT COUNT(*) FROM doc_changes" | tr -d '[:space:]')"
+    [ "${UNSAVED}" = "0" ] && break
+  fi
+  sleep 5
+done
+if [ "${UNSAVED}" != "0" ]; then
+  if [[ "${UNSAVED}" =~ ^[0-9]+$ ]]; then
+    echo -e "\e[0;31m doc_changes still holds ${UNSAVED} unsaved change(s) of documents that nobody has open. The tables are not dropped and the {{ .hook }} stops, so that these edits are not lost. \e[0m"
+    echo "The documents (document key, number of changes, last change; at most 50):"
+    db_table "${LIST_SQL}"
+    echo "To keep the edits: open each of these documents once in the editor and close it, so that it is saved, then run the {{ .hook }} again."
+    echo "The key is not a file name. If the file changed in the storage since, opening it uses a new key and these edits cannot be recovered."
+{{- if eq .hook "rollback" }}
+    echo "helm rollback cannot take values and runs the hook of the revision you roll back to. To drop them anyway (the edits are lost): run helm upgrade to the old version with {{ .name }}=true, and set it back to false afterwards."
+{{- else }}
+    echo "To drop them anyway (the edits are lost): set {{ .name }}=true for this {{ .hook }} only, and set it back to false afterwards."
+{{- end }}
+    CODE={{ include "ds.unsavedChanges.exitCode" . }}
+  else
+    echo -e "\e[0;31m doc_changes could not be checked for unsaved edits. The tables are not dropped and the {{ .hook }} stops. \e[0m"
+    CODE=1
+  fi
+  DEADLINE_SECONDS=90 resume_server
+  exit "${CODE}"
+fi
+echo -e "\e[0;32m No unsaved changes in doc_changes \e[0m"
+{{- end -}}
+{{- end -}}
+{{- end -}}
