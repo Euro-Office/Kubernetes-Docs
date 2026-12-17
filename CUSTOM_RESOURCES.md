@@ -1,6 +1,6 @@
-# Adding Custom Resources to ONLYOFFICE Docs
+# Adding Custom Resources to Euro-Office Docs
 
-This section describes how to add custom resources to ONLYOFFICE Docs, including:
+This section describes how to add custom resources to Euro-Office Docs, including:
 
 -   Custom fonts
 -   Custom plugins
@@ -38,8 +38,8 @@ Apply the following manifests to create:
 
 ``` bash
 kubectl apply \
-  -f https://raw.githubusercontent.com/ONLYOFFICE/Kubernetes-Docs/master/sources/docs-custom-resources-pvc.yaml \
-  -f https://raw.githubusercontent.com/ONLYOFFICE/Kubernetes-Docs/master/sources/docs-custom-resources-pod.yaml \
+  -f https://raw.githubusercontent.com/Euro-Office/Kubernetes-Docs/main/sources/docs-custom-resources-pvc.yaml \
+  -f https://raw.githubusercontent.com/Euro-Office/Kubernetes-Docs/main/sources/docs-custom-resources-pod.yaml \
   -n <NAMESPACE>
 ```
 
@@ -77,14 +77,14 @@ kubectl cp ./font_dir docs-custom-resources:/resources/custom-k8s/ -n <NAMESPACE
 
 ``` bash
 kubectl delete  \
-  -f https://raw.githubusercontent.com/ONLYOFFICE/Kubernetes-Docs/master/sources/docs-custom-resources-pod.yaml \
+  -f https://raw.githubusercontent.com/Euro-Office/Kubernetes-Docs/main/sources/docs-custom-resources-pod.yaml \
   -n <NAMESPACE>
 ```
 
 ## 4. Install or Upgrade the Chart
 
 ``` bash
-helm install|upgrade documentserver onlyoffice/docs \
+helm install|upgrade documentserver ./ \
   --set persistence.customResources.existingClaim=docs-custom-resources \
   --set persistence.buffer.existingClaim=docs-buffer \
   --set customFonts.build=true \
@@ -109,8 +109,8 @@ Apply the following manifests to create:
 
 ``` bash
 kubectl apply \
-  -f https://raw.githubusercontent.com/ONLYOFFICE/Kubernetes-Docs/master/sources/docs-custom-resources-pvc.yaml \
-  -f https://raw.githubusercontent.com/ONLYOFFICE/Kubernetes-Docs/master/sources/docs-custom-resources-pod.yaml \
+  -f https://raw.githubusercontent.com/Euro-Office/Kubernetes-Docs/main/sources/docs-custom-resources-pvc.yaml \
+  -f https://raw.githubusercontent.com/Euro-Office/Kubernetes-Docs/main/sources/docs-custom-resources-pod.yaml \
   -n <NAMESPACE>
 ```
 
@@ -141,14 +141,14 @@ kubectl cp ./plugin_name_dir_2 docs-custom-resources:/resources/ -n <NAMESPACE>
 
 ``` bash
 kubectl delete \
-  -f https://raw.githubusercontent.com/ONLYOFFICE/Kubernetes-Docs/master/sources/docs-custom-resources-pod.yaml \
+  -f https://raw.githubusercontent.com/Euro-Office/Kubernetes-Docs/main/sources/docs-custom-resources-pod.yaml \
   -n <NAMESPACE>
 ```
 
 ### 4. Install or Upgrade the Chart
 
 ``` bash
-helm install|upgrade documentserver onlyoffice/docs \
+helm install|upgrade documentserver ./ \
   --set persistence.customResources.existingClaim=docs-custom-resources \
   --set persistence.buffer.existingClaim=docs-buffer \
   --set customPlugins.build=true \
@@ -168,7 +168,7 @@ You can define a list of desired default plugins that will be installed on the s
 To do this, specify them in the `customPlugins.defaultPlugins.list` parameter and set the `customPlugins.build` parameter to `true`:
 
 ``` bash
-helm install|upgrade documentserver onlyoffice/docs \
+helm install|upgrade documentserver ./ \
   --set persistence.buffer.existingClaim=docs-buffer \
   --set customPlugins.build=true \
   --set "customPlugins.defaultPlugins.list={highlightcode,photoeditor}" \
@@ -192,7 +192,7 @@ You can disable all default plugins on the server and in the Plugins menu.
 To do this, set the `customPlugins.defaultPlugins.enabled` parameter to `false` and set the `customPlugins.build` parameter to `true`:
 
 ``` bash
-helm install|upgrade documentserver onlyoffice/docs \
+helm install|upgrade documentserver ./ \
   --set persistence.buffer.existingClaim=docs-buffer \
   --set customPlugins.build=true \
   --set customPlugins.defaultPlugins.enabled=false \
@@ -215,7 +215,7 @@ You can completely disable default plugins.
 To do this, set the parameter `customPlugins.emptyPluginsDir` to `true`:
 
 ``` bash
-helm install|upgrade documentserver onlyoffice/docs \
+helm install|upgrade documentserver ./ \
   --set customPlugins.emptyPluginsDir=true \
   -n <NAMESPACE>
 ```
@@ -237,8 +237,8 @@ Apply the following manifests to create:
 
 ``` bash
 kubectl apply \
-  -f https://raw.githubusercontent.com/ONLYOFFICE/Kubernetes-Docs/master/sources/docs-custom-resources-pvc.yaml \
-  -f https://raw.githubusercontent.com/ONLYOFFICE/Kubernetes-Docs/master/sources/docs-custom-resources-pod.yaml \
+  -f https://raw.githubusercontent.com/Euro-Office/Kubernetes-Docs/main/sources/docs-custom-resources-pvc.yaml \
+  -f https://raw.githubusercontent.com/Euro-Office/Kubernetes-Docs/main/sources/docs-custom-resources-pod.yaml \
   -n <NAMESPACE>
 ```
 
@@ -269,14 +269,14 @@ kubectl cp ./dict_name_2 docs-custom-resources:/resources/ -n <NAMESPACE>
 
 ``` bash
 kubectl delete \
-  -f https://raw.githubusercontent.com/ONLYOFFICE/Kubernetes-Docs/master/sources/docs-custom-resources-pod.yaml \
+  -f https://raw.githubusercontent.com/Euro-Office/Kubernetes-Docs/main/sources/docs-custom-resources-pod.yaml \
   -n <NAMESPACE>
 ```
 
 ## 4. Install or Upgrade the Chart
 
 ``` bash
-helm install|upgrade documentserver onlyoffice/docs \
+helm install|upgrade documentserver ./ \
   --set persistence.customResources.existingClaim=docs-custom-resources \
   --set persistence.buffer.existingClaim=docs-buffer \
   --set customDictionaries.build=true \
