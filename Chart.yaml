@@ -1,6 +1,6 @@
 apiVersion: v2
 name: docs
-description: Helm chart for installing ONLYOFFICE Docs in Kubernetes
+description: Helm chart for installing Euro-Office Docs in Kubernetes
 
 type: application
 

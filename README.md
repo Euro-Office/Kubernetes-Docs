@@ -102,8 +102,14 @@ This repository contains a set of files to deploy Euro-Office Docs into a Kubern
 $ helm repo add bitnami https://charts.bitnami.com/bitnami
 $ helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx
 $ helm repo add nfs-server-provisioner https://kubernetes-sigs.github.io/nfs-ganesha-server-and-external-provisioner
-$ helm repo add euro-office https://download.euro-office.com/charts/stable
 $ helm repo update
+```
+
+The Euro-Office Docs chart is not published to a Helm repository yet. Clone this repository and run the `helm install` and `helm upgrade` commands in this guide from its root folder, where `./` is the chart:
+
+```bash
+$ git clone https://github.com/Euro-Office/Kubernetes-Docs.git
+$ cd Kubernetes-Docs
 ```
 
 ### 2. Install Persistent Storage
@@ -394,7 +400,7 @@ $ helm repo update
 To install Prometheus to your cluster, run the following command:
 
 ```bash
-$ helm install prometheus -f https://raw.githubusercontent.com/Euro-Office/Kubernetes-Docs/master/sources/extraScrapeConfigs.yaml prometheus-community/prometheus \
+$ helm install prometheus -f https://raw.githubusercontent.com/Euro-Office/Kubernetes-Docs/main/sources/extraScrapeConfigs.yaml prometheus-community/prometheus \
   --set server.global.scrape_interval=1m
 ```
 
@@ -437,8 +443,8 @@ Note: Any name can be used instead of `local-config`.
 When installing Euro-Office Docs, specify the `extraConf.configMap=local-config` and `extraConf.filename=local.json` parameters
 
 Note: If you need to add a configuration file after the Euro-Office Docs is already installed, you need to execute step [7.1](#71-create-a-configmap-containing-a-json-file) 
-and then run the `helm upgrade documentserver euro-office/docs --set extraConf.configMap=local-config --set extraConf.filename=local.json --no-hooks` command or 
-`helm upgrade documentserver -f ./values.yaml euro-office/docs --no-hooks` if the parameters are specified in the `values.yaml` file.
+and then run the `helm upgrade documentserver ./ --set extraConf.configMap=local-config --set extraConf.filename=local.json --no-hooks` command or 
+`helm upgrade documentserver -f ./values.yaml ./ --no-hooks` if the parameters are specified in the `values.yaml` file.
 
 ### 8. Add custom Fonts
 
@@ -480,8 +486,8 @@ Note: Instead of `custom-themes` and `custom-themes.json` you can use any other 
 When installing Euro-Office Docs, specify the `extraThemes.configMap=custom-themes` and `extraThemes.filename=custom-themes.json` parameters.
 
 Note: If you need to add interface themes after the Euro-Office Docs is already installed, you need to execute step [11.1](#111-create-a-configmap-containing-a-json-file)
-and then run the `helm upgrade documentserver euro-office/docs --set extraThemes.configMap=custom-themes --set extraThemes.filename=custom-themes.json --no-hooks` command or
-`helm upgrade documentserver -f ./values.yaml euro-office/docs --no-hooks` if the parameters are specified in the `values.yaml` file.
+and then run the `helm upgrade documentserver ./ --set extraThemes.configMap=custom-themes --set extraThemes.filename=custom-themes.json --no-hooks` command or
+`helm upgrade documentserver -f ./values.yaml ./ --no-hooks` if the parameters are specified in the `values.yaml` file.
 
 ### 12. Connecting an S3 bucket as a cache to Euro-Office Helm Docs
 
@@ -610,17 +616,17 @@ Note: If the installation is performed without creating a secret with the existi
 When installing Euro-Office Docs, specify the `license.existingSecret=[SECRET_LICENSE_NAME]` parameter.
 
 ```
-$ helm install documentserver euro-office/docs --set license.existingSecret=[SECRET_LICENSE_NAME]
+$ helm install documentserver ./ --set license.existingSecret=[SECRET_LICENSE_NAME]
 ```
 
-Note: If you need to add license after the Euro-Office Docs is already installed, you need to execute step [1.1](#11-create-secret) and then run the `helm upgrade documentserver euro-office/docs --set license.existingSecret=[SECRET_LICENSE_NAME] --no-hooks` command or `helm upgrade documentserver -f ./values.yaml euro-office/docs --no-hooks` if the parameters are specified in the `values.yaml` file.
+Note: If you need to add license after the Euro-Office Docs is already installed, you need to execute step [1.1](#11-create-secret) and then run the `helm upgrade documentserver ./ --set license.existingSecret=[SECRET_LICENSE_NAME] --no-hooks` command or `helm upgrade documentserver -f ./values.yaml ./ --no-hooks` if the parameters are specified in the `values.yaml` file.
 
 ### 2. Deploy Euro-Office Docs
 
 To deploy Euro-Office Docs with the release name `documentserver`:
 
 ```bash
-$ helm install documentserver euro-office/docs
+$ helm install documentserver ./
 ```
 
 The command deploys Euro-Office Docs on the Kubernetes cluster in the default configuration. The [Parameters](#4-parameters) section lists the parameters that can be configured during installation.
@@ -1415,7 +1421,7 @@ can still remain authenticated.
 Specify each parameter using the `--set key=value[,key=value]` argument to helm install. For example,
 
 ```bash
-$ helm install documentserver euro-office/docs --set ingress.enabled=true,ingress.ssl.enabled=true,ingress.host=example.com
+$ helm install documentserver ./ --set ingress.enabled=true,ingress.ssl.enabled=true,ingress.host=example.com
 ```
 
 This command gives expose Euro-Office Docs via HTTPS.
@@ -1423,7 +1429,7 @@ This command gives expose Euro-Office Docs via HTTPS.
 Alternatively, a YAML file that specifies the values for the parameters can be provided while installing the chart. For example,
 
 ```bash
-$ helm install documentserver -f values.yaml euro-office/docs
+$ helm install documentserver -f values.yaml ./
 ```
 
 > **Tip**: You can use the default [values.yaml](values.yaml)
@@ -1475,13 +1481,13 @@ subject to the same browser-facing versus server-facing distinction.
 To deploy metrics, set `metrics.enabled` to true:
 
 ```bash
-$ helm install documentserver euro-office/docs --set metrics.enabled=true
+$ helm install documentserver ./ --set metrics.enabled=true
 ```
 
 If you want to use Grafana to visualize metrics, set `grafana.enabled` to `true`. If you want to use Nginx Ingress to access Grafana, set `grafana.ingress.enabled` to `true`:
 
 ```bash
-$ helm install documentserver euro-office/docs --set grafana.enabled=true --set grafana.ingress.enabled=true
+$ helm install documentserver ./ --set grafana.enabled=true --set grafana.ingress.enabled=true
 ```
 
 ### 5.3 Expose Euro-Office Docs
@@ -1496,7 +1502,7 @@ Use this type of exposure if you use external TLS termination, and don't have an
 To expose Euro-Office Docs via service, set the `service.type` parameter to LoadBalancer:
 
 ```bash
-$ helm install documentserver euro-office/docs --set service.type=LoadBalancer,service.port=80
+$ helm install documentserver ./ --set service.type=LoadBalancer,service.port=80
 
 ```
 
@@ -1530,7 +1536,7 @@ $ helm install nginx-ingress ingress-nginx/ingress-nginx --set controller.publis
 Note: To install Nginx Ingress with the same parameters and to enable exposing ingress-nginx metrics to be gathered by Prometheus, run the following command:
 
 ```bash
-$ helm install nginx-ingress -f https://raw.githubusercontent.com/Euro-Office/Kubernetes-Docs/master/sources/ingress_values.yaml ingress-nginx/ingress-nginx
+$ helm install nginx-ingress -f https://raw.githubusercontent.com/Euro-Office/Kubernetes-Docs/main/sources/ingress_values.yaml ingress-nginx/ingress-nginx
 ```
 
 See more detail about installing Nginx Ingress via Helm [here](https://github.com/kubernetes/ingress-nginx/tree/master/charts/ingress-nginx).
@@ -1545,7 +1551,7 @@ Use this type if you use external TLS termination and when you have several WEB 
 To expose Euro-Office Docs via ingress HTTP, set the `ingress.enabled` parameter to true:
 
 ```bash
-$ helm install documentserver euro-office/docs --set ingress.enabled=true
+$ helm install documentserver ./ --set ingress.enabled=true
 ```
 
 Run the following command to get the `documentserver` ingress IP:
@@ -1579,7 +1585,7 @@ $ kubectl create secret generic tls \
 ```
 
 ```bash
-$ helm install documentserver euro-office/docs --set ingress.enabled=true,ingress.ssl.enabled=true,ingress.host=example.com
+$ helm install documentserver ./ --set ingress.enabled=true,ingress.ssl.enabled=true,ingress.host=example.com
 
 ```
 
@@ -1620,7 +1626,7 @@ This type of exposure allows you to expose Euro-Office Docs on a virtual path, f
 To expose Euro-Office Docs via ingress on a virtual path, set the `ingress.enabled`, `ingress.host` and `ingress.path` parameters.
 
 ```bash
-$ helm install documentserver euro-office/docs --set ingress.enabled=true,ingress.host=your-domain-name,ingress.path=/docs
+$ helm install documentserver ./ --set ingress.enabled=true,ingress.host=your-domain-name,ingress.path=/docs
 ```
 
 The list of supported ingress controllers for virtual path configuration:
@@ -1638,7 +1644,7 @@ This type of exposure allows you to expose Euro-Office Docs via route in OpenShi
 To deploy the Admin Panel, set the `adminpanel.enabled` parameter to true:
 
 ```bash
-$ helm install documentserver euro-office/docs --set adminpanel.enabled=true
+$ helm install documentserver ./ --set adminpanel.enabled=true
 ```
 
 For first authorization, use the secret value `Bootstrap code`. You can find it by opening the adminpanel Pod log. The `Bootstrap code` is valid for 1 hour.
@@ -1691,7 +1697,7 @@ $ kubectl scale -n default deployment converter --replicas=POD_COUNT
 It's necessary to set the parameters for updating. For example,
 
 ```bash
-$ helm upgrade documentserver euro-office/docs \
+$ helm upgrade documentserver ./ \
   --set images.tag=[version]
 ```
 
@@ -1700,14 +1706,14 @@ $ helm upgrade documentserver euro-office/docs \
 Or modify the values.yaml file and run the command:
 
 ```bash
-$ helm upgrade documentserver -f values.yaml euro-office/docs
+$ helm upgrade documentserver -f values.yaml ./
 ```
 
 The `pre-upgrade` hook (`upgrade.job.enabled=true` by default) shuts down the Euro-Office Docs and recreates the database tables, see the [notes](#11-database-schema-and-hook-jobs) below. If the version of Euro-Office Docs or the database connection changes, the `resume-server` job switches the server back on afterwards. If neither changes, the job detects this and does nothing (see [Upgrade lifecycle](#131-upgrade-lifecycle)). The default hook execution time is 300s.
 The execution time can be changed using --timeout [time], for example
 
 ```bash
-$ helm upgrade documentserver -f values.yaml euro-office/docs --timeout 15m
+$ helm upgrade documentserver -f values.yaml ./ --timeout 15m
 ```
 
   > **Note**: `resumeServer.job.deadlineSeconds` + 60 must stay below the `--timeout` value, see [Upgrade lifecycle](#131-upgrade-lifecycle)
@@ -1717,7 +1723,7 @@ Note: The `pre-upgrade` Job resets the database tables when the version or the d
 If you want to update any parameter other than the version of the Euro-Office Docs, then run the `helm upgrade` command without `hooks`, for example:
 
 ```bash
-$ helm upgrade documentserver euro-office/docs --set jwt.enabled=false --no-hooks
+$ helm upgrade documentserver ./ --set jwt.enabled=false --no-hooks
 ```
 
 To rollback updates, run the following command:
@@ -1733,7 +1739,7 @@ Note: The `pre-rollback` Job resets the database tables when the version or the 
 To perform the shutdown, run the following command:
 
 ```bash
-$ kubectl apply -f https://raw.githubusercontent.com/Euro-Office/Kubernetes-Docs/master/sources/shutdown-ds.yaml -n <NAMESPACE>
+$ kubectl apply -f https://raw.githubusercontent.com/Euro-Office/Kubernetes-Docs/main/sources/shutdown-ds.yaml -n <NAMESPACE>
 ```
 
 Where:
@@ -1742,7 +1748,7 @@ Where:
 For example:
 
 ```bash
-$ kubectl apply -f https://raw.githubusercontent.com/Euro-Office/Kubernetes-Docs/master/sources/shutdown-ds.yaml -n euro-office
+$ kubectl apply -f https://raw.githubusercontent.com/Euro-Office/Kubernetes-Docs/main/sources/shutdown-ds.yaml -n euro-office
 ```
 
 After successfully executing the Pod `shutdown-ds` that created the Job, delete this Job with the following command:
@@ -1846,7 +1852,7 @@ To use your own scripts instead of the bundled ones, create a `ConfigMap` and se
 
 ```bash
 $ kubectl create configmap init-db-scripts --from-file=./createdb.sql
-$ helm install documentserver euro-office/docs \
+$ helm install documentserver ./ \
   --set install.existingConfigmap.tblCreate.name=init-db-scripts \
   --set install.existingConfigmap.tblCreate.keyName=createdb.sql
 ```
@@ -1868,7 +1874,7 @@ The `PUT /internal/cluster/inactive` call takes at least 30 seconds, even with n
 To drop the tables on `helm uninstall`, set `delete.job.enabled=true` with `helm install` or `helm upgrade` (the uninstall uses the values stored in the release). To switch the upgrade Job off, for example:
 
 ```bash
-$ helm upgrade documentserver euro-office/docs --set upgrade.job.enabled=false
+$ helm upgrade documentserver ./ --set upgrade.job.enabled=false
 ```
 
 #### WOPI keys are deleted on `helm uninstall`
@@ -2088,7 +2094,7 @@ $ helm install grafana --version 12.1.8 bitnami/grafana \
 #### 1.2.1 Installing ready-made Grafana dashboards
 
 To install ready-made Grafana dashboards, set the `grafana.enabled` and `grafana.dashboard.enabled` parameters to `true`.
-If Euro-Office Docs is already installed you need to run the `helm upgrade documentserver euro-office/docs --set grafana.enabled=true --set grafana.dashboard.enabled=true` command or `helm upgrade documentserver -f ./values.yaml euro-office/docs` if the parameters are specified in the [values.yaml](values.yaml) file.
+If Euro-Office Docs is already installed you need to run the `helm upgrade documentserver ./ --set grafana.enabled=true --set grafana.dashboard.enabled=true` command or `helm upgrade documentserver -f ./values.yaml ./` if the parameters are specified in the [values.yaml](values.yaml) file.
 As a result, ready-made dashboards in the `JSON` format will be downloaded from the Grafana [website](https://grafana.com/grafana/dashboards),
 the necessary edits will be made to them and configmap will be created from them. A dashboard will also be added to visualize metrics coming from the Euro-Office Docs (it is assumed that step [#6](#6-deploy-statsd-exporter) has already been completed).
 
@@ -2182,3 +2188,9 @@ python3 -I tests/entrypoint_contract.py --ds-scripts ds/build/scripts
 ```
 
 `--case "<name>"` runs one case. CI checks a pinned DocumentServer commit on pull requests, and the weekly `entrypoint-drift` workflow checks DocumentServer `main`.
+
+## Origin and licence
+
+Kubernetes-Docs is based on the original ONLYOFFICE software developed by Ascensio System SIA ([ONLYOFFICE/Kubernetes-Docs](https://github.com/ONLYOFFICE/Kubernetes-Docs)). Euro-Office is not affiliated with, endorsed by, or sponsored by Ascensio System SIA. ONLYOFFICE is a trademark of Ascensio System SIA.
+
+Kubernetes-Docs is licensed under the Apache License 2.0, see [LICENSE](LICENSE). The changes made by the Euro-Office contributors are tracked in the git history.
