@@ -29,5 +29,6 @@ sources/litmus/
 /tests/
 sources/scripts/test_redis_rendering.py
 sources/scripts/test_ds_tls.py
+sources/scripts/test_pre_upgrade_guard.py
 __pycache__/
 *.pyc

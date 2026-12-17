@@ -19,6 +19,17 @@ metadata:
     {{- end }}
 spec:
   backoffLimit: 2
+  {{- if and (include "ds.unsavedChanges.active" (dict "value" false "name" "dropUnsavedChanges")) (ne .Values.connections.dbType "dameng") (semverCompare ">=1.26.0-0" .Capabilities.KubeVersion.Version) }}
+  # Edits of documents that nobody has open stop the job on purpose. A retry would shut the server down again
+  # (it closes every session) and find the same rows, so this exit code fails the Job at once.
+  podFailurePolicy:
+    rules:
+      - action: FailJob
+        onExitCodes:
+          containerName: pre-rollback
+          operator: In
+          values: [{{ include "ds.unsavedChanges.exitCode" . }}]
+  {{- end }}
   template:
     metadata:
       labels:

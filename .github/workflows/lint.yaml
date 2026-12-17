@@ -70,6 +70,7 @@ jobs:
         run: |
           python3 -I sources/scripts/test_redis_rendering.py
           python3 -I sources/scripts/test_ds_tls.py
+          python3 -I sources/scripts/test_pre_upgrade_guard.py
 
       # Pinned DocumentServer commit (main on 2026-11-26, contains
       # build/scripts/redis-topology.sh): the PR check must not change when
