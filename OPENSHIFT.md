@@ -1,8 +1,8 @@
-# ONLYOFFICE Docs on OpenShift 4.x
+# Euro-Office Docs on OpenShift 4.x
 
 ## Security Context Constraints (SCC)
 > [!NOTE]
-> OpenShift enforces strict security policies on pods. ONLYOFFICE Docs requires a compatible SCC because the DocumentServer containers run with non-root UID 101, but some SCCs may conflict with this requirement. Therefore, we recommend assigning the `nonroot-v2`, `anyuid` or [docs-components](./sources/scc/common.yaml) SCC to the relevant service accounts.
+> OpenShift enforces strict security policies on pods. Euro-Office Docs requires a compatible SCC because the DocumentServer containers run with non-root UID 101, but some SCCs may conflict with this requirement. Therefore, we recommend assigning the `nonroot-v2`, `anyuid` or [docs-components](./sources/scc/common.yaml) SCC to the relevant service accounts.
 
 ## Assign SCC to service accounts
 > [!NOTE]
@@ -50,14 +50,14 @@ oc adm policy add-scc-to-user <SCC-name> -z documentserver -z wopi-sa
 If you chose `scc-docs-components`. This SCC is the legacy version. We recommend using the `docs-components` SCC instead. If you still want to use the `scc-docs-components` execute the commands below:
 
 ```bash
-oc apply -f https://raw.githubusercontent.com/ONLYOFFICE/Kubernetes-Docs/master/sources/scc/docs-components.yaml
+oc apply -f https://raw.githubusercontent.com/Euro-Office/Kubernetes-Docs/main/sources/scc/docs-components.yaml
 oc adm policy add-scc-to-user scc-docs-components -z documentserver -z wopi-sa
 ```
 
 If you chose `docs-components`, download the [common.yaml](./sources/scc/common.yaml) file. Update the `users` field to match the namespace where you are installing the chart, and then apply it:
 
 ```bash
-curl -O https://raw.githubusercontent.com/ONLYOFFICE/Kubernetes-Docs/master/sources/scc/common.yaml
+curl -O https://raw.githubusercontent.com/Euro-Office/Kubernetes-Docs/main/sources/scc/common.yaml
 sed -i 's/<namespace>/your-namespace/g' common.yaml
 oc apply -f common.yaml
 ```
@@ -114,8 +114,8 @@ To enable `containerSecurityContext`:
 --set tests.containerSecurityContext.enabled=true
 ```
 
-## Publish ONLYOFFICE Docs via Route
-To expose ONLYOFFICE Docs outside the OpenShift cluster, you can use an OpenShift Route. To enable route creation, set the following parameters:
+## Publish Euro-Office Docs via Route
+To expose Euro-Office Docs outside the OpenShift cluster, you can use an OpenShift Route. To enable route creation, set the following parameters:
 ```bash
 --set openshift.route.enabled=true \
 --set openshift.route.host=<HOSTNAME> \
@@ -161,14 +161,14 @@ spec:
 > [!IMPORTANT]
 > Deployment of dependencies such as RabbitMQ, Redis, and Database not included in the example below. Make sure to deploy them first or set the corresponding parameters to use external services.
 
-Complete example of deploying ONLYOFFICE Docs on OpenShift with nonroot-v2 SCC and route enabled:
+Complete example of deploying Euro-Office Docs on OpenShift with nonroot-v2 SCC and route enabled:
 
 ```bash
 # execute with a user who has cluster-admin permissions
 oc adm policy add-scc-to-user nonroot-v2 -z documentserver -z wopi-sa
 oc adm policy who-can use scc nonroot-v2
 # then, install the chart with any user
-helm install documentserver onlyoffice/docs \
+helm install documentserver ./ \
   --set serviceAccount.create=true \
   --set openshift.route.enabled=true \
   --set openshift.route.host=<HOSTNAME> \
