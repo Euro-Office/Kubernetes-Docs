@@ -325,6 +325,8 @@ service:
   type: ClusterIP
   ## service.port ONLYOFFICE Docs service port
   port: 8888
+  ## service.nodePort Fixed port for NodePort services. Leave empty for automatic assignment.
+  nodePort: ""
   ## service.sessionAffinity Session Affinity for ONLYOFFICE Docs service
   ## If not set, `None` will be set as the default value
   ## ref: https://kubernetes.io/docs/reference/networking/virtual-ips/#session-affinity
